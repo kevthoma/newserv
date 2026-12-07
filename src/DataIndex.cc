@@ -1980,7 +1980,16 @@ void DataIndex::load_ep3_maps(bool raise_on_any_failure) {
 
 void DataIndex::load_quest_index(bool raise_on_any_failure) {
   config_log.info_f("Collecting quests");
-  this->quest_index = std::make_shared<QuestIndex>("system/quests", this->quest_category_index, raise_on_any_failure);
+  std::unordered_map<std::string, std::string> variants;
+  if (this->config_json) {
+    try {
+      for (const auto& [basename, variant] : this->config_json->get_dict("QuestVariants")) {
+        variants.emplace(phosg::tolower(basename), variant->as_string());
+      }
+    } catch (const std::out_of_range&) {
+    }
+  }
+  this->quest_index = std::make_shared<QuestIndex>("system/quests", this->quest_category_index, raise_on_any_failure, variants);
 }
 
 void DataIndex::compile_functions(bool raise_on_any_failure) {

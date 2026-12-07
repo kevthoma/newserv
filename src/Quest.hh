@@ -133,7 +133,13 @@ struct QuestIndex {
   std::map<std::string, std::shared_ptr<Quest>> quests_by_name;
   std::map<uint32_t, std::map<uint32_t, std::shared_ptr<Quest>>> quests_by_category_id_and_number;
 
-  QuestIndex(const std::string& directory, std::shared_ptr<const QuestCategoryIndex> category_index, bool raise_on_any_failure);
+  // variants maps a quest file basename (e.g. "q315-bb-e") to the variant to load in its place (e.g. "classic" loads
+  // q315-bb-e@classic.bin instead of q315-bb-e.bin). See QuestVariants in config.example.json.
+  QuestIndex(
+      const std::string& directory,
+      std::shared_ptr<const QuestCategoryIndex> category_index,
+      bool raise_on_any_failure,
+      const std::unordered_map<std::string, std::string>& variants = {});
   phosg::JSON json() const;
 
   std::shared_ptr<const Quest> get(uint32_t quest_number) const;
