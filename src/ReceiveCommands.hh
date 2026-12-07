@@ -16,7 +16,8 @@ std::shared_ptr<Lobby> create_game_generic(
     Difficulty difficulty = Difficulty::NORMAL,
     bool allow_v1 = false,
     std::shared_ptr<Lobby> watched_lobby = nullptr,
-    std::shared_ptr<Episode3::BattleRecordPlayer> battle_player = nullptr);
+    std::shared_ptr<Episode3::BattleRecordPlayer> battle_player = nullptr,
+    const uint8_t* event_override = nullptr);
 void set_lobby_quest(std::shared_ptr<Lobby> l, std::shared_ptr<const Quest> q, bool substitute_v3_for_ep3 = false);
 asio::awaitable<void> start_login_server_procedure(std::shared_ptr<Client> c);
 

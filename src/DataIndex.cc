@@ -707,6 +707,7 @@ void DataIndex::load_config_early() {
   this->cheat_mode_behavior = parse_behavior_switch("CheatModeBehavior", BehaviorSwitch::OFF_BY_DEFAULT);
   this->default_switch_assist_enabled = this->config_json->get_bool("EnableSwitchAssistByDefault", false);
   this->dressing_room_always_available = this->config_json->get_bool("DressingRoomAlwaysAvailable", false);
+  this->solo_quest_return_to_game = this->config_json->get_bool("SoloQuestReturnToGame", false);
   this->show_gm_test_quests = this->config_json->get_bool("ShowGMTestQuests", false);
   this->use_game_creator_section_id = this->config_json->get_bool("UseGameCreatorSectionID", false);
   this->rare_notifs_enabled_for_client_drops = this->config_json->get_bool("RareNotificationsEnabledForClientDrops", false);

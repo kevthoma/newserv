@@ -3132,6 +3132,26 @@ static asio::awaitable<void> on_84(std::shared_ptr<Client> c, Channel::Message& 
     // If the client isn't in any lobby, then they just left a game. Add them to the lobby they requested, but fall
     // back to another lobby if it's full.
     c->preferred_lobby_id = cmd.item_id;
+
+    // Corellia: after a One Person quest turn-in, go to a fresh solo game instead (see on_61_98)
+    if (c->pending_solo_rejoin) {
+      auto rejoin = std::move(c->pending_solo_rejoin);
+      std::shared_ptr<Lobby> game;
+      try {
+        game = create_game_generic(
+            s, c, rejoin->name, rejoin->password, rejoin->episode, GameMode::SOLO, rejoin->difficulty,
+            false, nullptr, nullptr, &rejoin->event);
+      } catch (const std::exception& e) {
+        c->log.warning_f("Could not create solo game to return to: {}", e.what());
+      }
+      if (game) {
+        c->log.info_f("Returning to new solo game {:08X} after quest", game->lobby_id);
+        s->change_client_lobby(c, game);
+        c->set_flag(Client::Flag::LOADING);
+        co_return;
+      }
+    }
+
     s->add_client_to_available_lobby(c, false);
 
   } else {
@@ -3395,6 +3415,28 @@ static asio::awaitable<void> on_61_98(std::shared_ptr<Client> c, Channel::Messag
   // 98 should only be sent when leaving a game, and we should leave the client in no lobby (they will send an 84 soon
   // afterward to choose a lobby).
   if (msg.command == 0x98) {
+    // Corellia: if this is the BB client leaving a One Person game right after a quest turn-in at the Guild counter
+    // (which it always does), remember the game's settings so on_84 can put it into a fresh solo game instead of the
+    // lobby. The turn-in sets a quest flag and/or pays meseta about two seconds before this; leaving at any other
+    // time, or from anywhere but Pioneer 2, still goes to the lobby.
+    c->pending_solo_rejoin.reset();
+    if (s->data->solo_quest_return_to_game && (c->version() == Version::BB_V4)) {
+      auto l = c->lobby.lock();
+      if (l && l->is_game() && (l->mode == GameMode::SOLO) && l->quest && (c->floor == 0) &&
+          c->last_solo_quest_progress_usecs &&
+          (phosg::now() - c->last_solo_quest_progress_usecs) <= 15'000'000) {
+        c->pending_solo_rejoin = std::make_unique<Client::PendingSoloRejoin>(Client::PendingSoloRejoin{
+            .name = l->name,
+            .password = l->password,
+            .episode = l->episode,
+            .difficulty = l->difficulty,
+            .event = l->event,
+        });
+        c->log.info_f("Left solo game {:08X} after a quest turn-in; will return to a new solo game", l->lobby_id);
+      }
+    }
+    c->last_solo_quest_progress_usecs = 0;
+
     // Clear all temporary state from the game
     c->delete_overlay();
     c->telepipe_lobby_id = 0;
@@ -4542,7 +4584,8 @@ std::shared_ptr<Lobby> create_game_generic(
     Difficulty difficulty,
     bool allow_v1,
     std::shared_ptr<Lobby> watched_lobby,
-    std::shared_ptr<Episode3::BattleRecordPlayer> battle_player) {
+    std::shared_ptr<Episode3::BattleRecordPlayer> battle_player,
+    const uint8_t* event_override) {
 
   if ((episode != Episode::EP1) &&
       (episode != Episode::EP2) &&
@@ -4555,7 +4598,9 @@ std::shared_ptr<Lobby> create_game_generic(
     throw std::invalid_argument("incorrect difficulty level");
   }
 
-  auto current_lobby = creator_c->require_lobby();
+  // Corellia: event_override lets a game be created for a client that is in no lobby (returning to a solo game after
+  // a quest; see on_84). Otherwise the creator must be in a lobby, whose event the game inherits.
+  auto current_lobby = event_override ? nullptr : creator_c->require_lobby();
 
   size_t min_level = s->data->default_min_level_for_game(creator_c->version(), episode, difficulty);
 
@@ -4739,7 +4784,7 @@ std::shared_ptr<Lobby> create_game_generic(
   }
   game->create_item_creator(creator_c->version());
 
-  game->event = current_lobby->event;
+  game->event = event_override ? *event_override : current_lobby->event;
   game->block = 0xFF;
   game->max_clients = game->check_flag(Lobby::Flag::IS_SPECTATOR_TEAM) ? 12 : 4;
   game->min_level = min_level;

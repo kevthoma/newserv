@@ -1098,6 +1098,15 @@
   // everyone; every other team reward still has to be earned.
   "DressingRoomAlwaysAvailable": true,
 
+  // CORELLIA: return One Person players to a game, not the lobby, after a quest. The BB client always
+  // leaves a solo game once a quest is turned in at the Hunter's Guild counter -- this is hardcoded in
+  // the client, not caused by the quest script or the server. When this is enabled and a BB client
+  // leaves a One Person game from Pioneer 2 within a few seconds of the turn-in (detected as a quest
+  // flag being set or quest meseta being paid), the server puts it straight into a fresh One Person
+  // game with the same episode, difficulty, name and password, instead of the lobby. Leaving at any
+  // other time still goes to the lobby.
+  "SoloQuestReturnToGame": true,
+
   "UseGameCreatorSectionID": false,
 
   // BB team reward definitions. Team rewards have the following fields:
