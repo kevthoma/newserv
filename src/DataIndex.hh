@@ -171,6 +171,8 @@ struct DataIndex {
   // player who is not in a team can never reach it -- the reward flags sent to a teamless client are
   // hard-zero. When this is set, the flag is sent to everyone regardless of team.
   bool dressing_room_always_available = false;
+  // Corellia: show quests marked GMOnly to accounts with the DEBUG flag (see QuestMetadata::gm_only)
+  bool show_gm_test_quests = false;
   bool use_game_creator_section_id = false;
   bool rare_notifs_enabled_for_client_drops = false;
   bool default_rare_notifs_enabled_v1_v2 = false;

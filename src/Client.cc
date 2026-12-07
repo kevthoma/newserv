@@ -400,6 +400,11 @@ bool Client::evaluate_quest_availability_expression(
   return ret;
 }
 
+bool Client::can_see_gm_test_quests() const {
+  auto s = this->require_server_state();
+  return s->data->show_gm_test_quests && this->login && this->login->account->check_flag(Account::Flag::DEBUG);
+}
+
 bool Client::can_see_quest(
     std::shared_ptr<const Quest> q,
     std::shared_ptr<const Lobby> game,
@@ -408,6 +413,11 @@ bool Client::can_see_quest(
     size_t num_players,
     bool v1_present) const {
   if (!q->has_version_any_language(this->version())) {
+    return false;
+  }
+  // Checked before the availability expression on purpose: DISABLE_QUEST_REQUIREMENTS (held by sandbox accounts)
+  // makes that expression always true, and must not reveal GM test quests.
+  if (q->meta.gm_only && !this->can_see_gm_test_quests()) {
     return false;
   }
   return this->evaluate_quest_availability_expression(
