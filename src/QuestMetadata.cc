@@ -34,6 +34,10 @@ void QuestMetadata::apply_json_overrides(const phosg::JSON& json) {
   } catch (const std::out_of_range&) {
   }
   try {
+    this->gm_only = json.get_bool("GMOnly");
+  } catch (const std::out_of_range&) {
+  }
+  try {
     this->joinable = json.get_bool("Joinable");
   } catch (const std::out_of_range&) {
   }
@@ -272,6 +276,7 @@ phosg::JSON QuestMetadata::json() const {
       {"AllowedDropModes", this->allowed_drop_modes},
       {"DefaultDropMode", phosg::name_for_enum(this->default_drop_mode)},
       {"AllowStartFromChatCommand", this->allow_start_from_chat_command},
+      {"GMOnly", this->gm_only},
       {"LockStatusRegister", (this->lock_status_register >= 0) ? this->lock_status_register : phosg::JSON(nullptr)},
       {"EnemyEXPOverrides", std::move(enemy_exp_overrides_json)},
       {"CreateItemMasks", std::move(create_item_mask_entries_json)},

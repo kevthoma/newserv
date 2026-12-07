@@ -56,6 +56,9 @@ struct QuestMetadata {
   uint8_t allowed_drop_modes = 0x00; // 0 = use server default
   ServerDropMode default_drop_mode = ServerDropMode::CLIENT; // Ignored if allowed_drop_modes == 0
   bool allow_start_from_chat_command = false;
+  // Corellia: GM test copies (e.g. a solo build of a 4-player quest). Hidden from everyone unless ShowGMTestQuests
+  // is on in config.json AND the player's account has the DEBUG flag. Set by "GMOnly": true in the quest's .json.
+  bool gm_only = false;
   int16_t lock_status_register = -1;
   std::unordered_map<uint32_t, uint32_t> enemy_exp_overrides;
   bool enable_schtserv_commands = false;

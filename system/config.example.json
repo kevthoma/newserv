@@ -576,6 +576,11 @@
   //   dialogue; omit it for the default, rewritten for Corellia.
   "QuestVariants": {},
 
+  // Corellia: GM test quests. A quest whose .json has "GMOnly": true (for example a solo build of a 4-player quest,
+  // for proofreading a translation) is shown only when this is true, and then only to accounts with the DEBUG flag.
+  // Everyone else never sees it in the quest menu and can't load it. Applies live after `reload config`.
+  "ShowGMTestQuests": false,
+
   // Quest category configuration. See README.md for information on how quest files should be named. This list
   // specifies the quest category names and descriptions. (We don't use a map here because the category order specified
   // here is the order that appears in the quest menu.)

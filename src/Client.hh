@@ -265,6 +265,7 @@ public:
       Difficulty difficulty,
       size_t num_players,
       bool v1_present) const;
+  bool can_see_gm_test_quests() const;
   bool can_see_quest(
       std::shared_ptr<const Quest> q,
       std::shared_ptr<const Lobby> game,

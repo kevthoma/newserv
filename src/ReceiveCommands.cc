@@ -2870,7 +2870,7 @@ static void on_10_quest_menu(std::shared_ptr<Client> c, uint32_t item_id) {
     return;
   }
   auto q = s->data->quest_index->get(item_id);
-  if (!q) {
+  if (!q || (q->meta.gm_only && !c->can_see_gm_test_quests())) {
     send_lobby_message_box(c, "$C7Quest does not exist.");
     return;
   }
