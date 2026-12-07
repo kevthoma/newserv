@@ -567,6 +567,15 @@
   // ],
   "Episode3LobbyBanners": [],
 
+  // Quest variants. A quest file can have alternate versions named like q315-bb-e@classic.bin (or .bin.txt, .dat,
+  // etc.); a variant is only loaded if it is selected here, and then it replaces the plain file (q315-bb-e.bin) with
+  // the same name. Keys are quest file names without the extension and values are variant names. Unselected variants
+  // are ignored, and the plain file is used if the selected variant doesn't exist. Run `reload quests` (or `reload
+  // config quests` after editing this file) to apply a change; games already in progress keep their current version.
+  //   q315-bb-e: "classic" = Wilderness Beak Inn Ver2 with the original 2006 Sega adverts in the Rappy teacher's
+  //   dialogue; omit it for the default, rewritten for Corellia.
+  "QuestVariants": {},
+
   // Quest category configuration. See README.md for information on how quest files should be named. This list
   // specifies the quest category names and descriptions. (We don't use a map here because the category order specified
   // here is the order that appears in the quest menu.)

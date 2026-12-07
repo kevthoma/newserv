@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <mutex>
+#include <set>
 #include <phosg/Encoding.hh>
 #include <phosg/Filesystem.hh>
 #include <phosg/Hash.hh>
@@ -413,7 +414,10 @@ std::shared_ptr<const VersionedQuest> Quest::version(Version v, Language languag
 }
 
 QuestIndex::QuestIndex(
-    const std::string& directory, std::shared_ptr<const QuestCategoryIndex> category_index, bool raise_on_any_failure)
+    const std::string& directory,
+    std::shared_ptr<const QuestCategoryIndex> category_index,
+    bool raise_on_any_failure,
+    const std::unordered_map<std::string, std::string>& variants)
     : directory(directory), category_index(category_index) {
 
   struct FileData {
@@ -435,14 +439,38 @@ QuestIndex::QuestIndex(
   std::map<std::string, FileData> pvr_files;
   std::map<std::string, FileData> json_files;
   std::map<std::string, uint32_t> categories;
+  // Files named like q315-bb-e@classic.bin are variants of q315-bb-e.bin. A variant is only loaded if the QuestVariants
+  // config selects it ({"q315-bb-e": "classic"}), and then it takes the place of the plain file. variant_keys records
+  // which loaded files came from a variant, so the plain file loses to it whichever order the directory lists them in.
+  std::set<std::string> variant_keys;
+  bool current_is_variant = false;
+  // Returns true if the new file should replace the existing one, false if it should be ignored; throws if both files
+  // are plain (or both are variants), since that is a real conflict.
+  auto resolve_duplicate = [&](const std::string& kind, const std::string& basename) -> bool {
+    bool existing_is_variant = variant_keys.count(kind + ":" + basename);
+    if (current_is_variant && !existing_is_variant) {
+      return true;
+    }
+    if (!current_is_variant && existing_is_variant) {
+      return false;
+    }
+    throw std::runtime_error(kind + " file " + basename + " already exists");
+  };
   for (const auto& cat : this->category_index->categories) {
     auto add_file = [&](std::map<std::string, FileData>& files, const std::string& basename, const std::string& filename, std::string&& value, bool check_chunk_size) {
       if (categories.emplace(basename, cat->category_id).first->second != cat->category_id) {
         throw std::runtime_error("file " + basename + " exists in multiple categories");
       }
       auto data_ptr = std::make_shared<std::string>(std::move(value));
+      std::string kind = (&files == &json_files) ? "json" : "pvr";
       if (!files.emplace(basename, FileData{filename, data_ptr}).second) {
-        throw std::runtime_error("file " + basename + " already exists");
+        if (!resolve_duplicate(kind, basename)) {
+          return;
+        }
+        files[basename] = FileData{filename, data_ptr};
+      }
+      if (current_is_variant) {
+        variant_keys.emplace(kind + ":" + basename);
       }
       // There is a bug in the client that prevents quests from loading properly if any file's size is a multiple of
       // 0x400. See the comments on the 13 command in CommandFormats.hh for more details.
@@ -457,8 +485,11 @@ QuestIndex::QuestIndex(
       }
       auto data_ptr = std::make_shared<std::string>(std::move(data));
       auto emplace_ret = bin_files.emplace(basename, BINFileData{});
-      if (!emplace_ret.second) {
-        throw std::runtime_error("bin file " + basename + " already exists");
+      if (!emplace_ret.second && !resolve_duplicate("bin", basename)) {
+        return;
+      }
+      if (current_is_variant) {
+        variant_keys.emplace("bin:" + basename);
       }
       auto& entry = emplace_ret.first->second;
       entry.filename = filename;
@@ -475,7 +506,13 @@ QuestIndex::QuestIndex(
       auto data_ptr = std::make_shared<std::string>(std::move(data));
       auto map_file = std::make_shared<MapFile>(std::make_shared<std::string>(prs_decompress(*data_ptr)));
       if (!dat_files.emplace(basename, DATFileData{filename, data_ptr, map_file}).second) {
-        throw std::runtime_error("dat file " + basename + " already exists");
+        if (!resolve_duplicate("dat", basename)) {
+          return;
+        }
+        dat_files[basename] = DATFileData{filename, data_ptr, map_file};
+      }
+      if (current_is_variant) {
+        variant_keys.emplace("dat:" + basename);
       }
       if (!(data_ptr->size() & 0x3FF)) {
         data_ptr->push_back(0x00);
@@ -494,6 +531,28 @@ QuestIndex::QuestIndex(
       }
 
       std::string file_path = cat_path + "/" + filename;
+
+      // Variant files: skip the ones the config doesn't select (before reading or assembling them), and strip the
+      // @variant tag from the ones it does, so they're indexed under the plain file's name
+      current_is_variant = false;
+      size_t at_pos = filename.find('@');
+      if (at_pos != std::string::npos) {
+        size_t end_pos = filename.find('.', at_pos);
+        if (end_pos == std::string::npos) {
+          end_pos = filename.size();
+        }
+        std::string variant_of = phosg::tolower(filename.substr(0, at_pos));
+        std::string variant_name = phosg::tolower(filename.substr(at_pos + 1, end_pos - at_pos - 1));
+        auto variant_it = variants.find(variant_of);
+        if ((variant_it == variants.end()) || (phosg::tolower(variant_it->second) != variant_name)) {
+          static_game_data_log.debug_f("({}) Quest variant not selected; skipping it", filename);
+          continue;
+        }
+        static_game_data_log.info_f("({}) Using quest variant {} for {}", filename, variant_name, variant_of);
+        filename = filename.substr(0, at_pos) + filename.substr(end_pos);
+        current_is_variant = true;
+      }
+
       std::shared_ptr<AssembledQuestScript> assembled;
       try {
         std::string orig_filename = filename;
