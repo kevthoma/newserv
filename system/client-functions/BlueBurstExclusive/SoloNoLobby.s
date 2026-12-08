@@ -1,5 +1,5 @@
 .meta visibility="all"
-.meta name="Solo quest return"
+.meta name="Solo no lobby"
 .meta description="One Person: after a\nquest, go to a new\ngame, not the lobby"
 
 # Corellia: this patch changes nothing in the client. It exists so players can turn the server's One Person quest

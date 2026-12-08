@@ -1084,7 +1084,7 @@
     "HungryMagSound",
     "AccurateKillCount",
     "MomokaItemExchangeFix",
-    "SoloQuestReturn",
+    "SoloNoLobby",
   ],
 
   // Whether to retain server drop tables when game leaders change. The client reloads its drop tables when the leader
@@ -1105,8 +1105,8 @@
   // BB client leaves a One Person game from Pioneer 2 with a quest loaded, the server puts it straight
   // into a fresh One Person game with the same episode, difficulty, name and password, instead of the
   // lobby. Leaving a solo game with no quest loaded still goes to the lobby. Each player turns this on
-  // or off with "Solo quest return" in the Patches menu (the SoloQuestReturn patch, which changes
-  // nothing in the client); add SoloQuestReturn to DefaultAutoPatches to start it on for new accounts,
+  // or off with "Solo no lobby" in the Patches menu (the SoloNoLobby patch, which changes
+  // nothing in the client); add SoloNoLobby to DefaultAutoPatches to start it on for new accounts,
   // or to AutoPatches to force it on for everyone.
   "SoloQuestReturnToGame": true,
 

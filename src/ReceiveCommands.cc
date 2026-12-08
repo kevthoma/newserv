@@ -3410,12 +3410,12 @@ static asio::awaitable<void> on_13_A7_V3_V4(std::shared_ptr<Client> c, Channel::
 }
 
 // Corellia: whether a client leaving a One Person quest should go to a fresh solo game instead of the lobby. The
-// server switch (SoloQuestReturnToGame) allows it at all; each player turns it on or off with the SoloQuestReturn
+// server switch (SoloQuestReturnToGame) allows it at all; each player turns it on or off with the SoloNoLobby
 // entry in the Patches menu. That patch changes nothing in the client -- it only stores the player's choice.
 static bool solo_quest_return_enabled(std::shared_ptr<ServerState> s, std::shared_ptr<Client> c) {
   return s->data->solo_quest_return_to_game && (c->version() == Version::BB_V4) && c->login && c->login->account &&
-      (s->data->auto_patches.count("SoloQuestReturn") ||
-          c->login->account->auto_patches_enabled.count("SoloQuestReturn"));
+      (s->data->auto_patches.count("SoloNoLobby") ||
+          c->login->account->auto_patches_enabled.count("SoloNoLobby"));
 }
 
 static asio::awaitable<void> on_61_98(std::shared_ptr<Client> c, Channel::Message& msg) {
@@ -3426,7 +3426,7 @@ static asio::awaitable<void> on_61_98(std::shared_ptr<Client> c, Channel::Messag
   if (msg.command == 0x98) {
     // Corellia: the BB client leaves a One Person game whenever a quest is turned in or cancelled at the Guild counter
     // (hardcoded client behavior). If it leaves from Pioneer 2 with a quest loaded, and both the server and the
-    // player's SoloQuestReturn patch allow it, remember the game's settings so on_84 can put it into a fresh solo game
+    // player's SoloNoLobby patch allow it, remember the game's settings so on_84 can put it into a fresh solo game
     // instead of the lobby. Leaving a solo game with no quest loaded still goes to the lobby.
     c->pending_solo_rejoin.reset();
     auto left_l = c->lobby.lock();

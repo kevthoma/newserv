@@ -172,7 +172,7 @@ struct DataIndex {
   // hard-zero. When this is set, the flag is sent to everyone regardless of team.
   bool dressing_room_always_available = false;
   // Corellia: the BB client leaves a One Person game as soon as a quest is turned in or cancelled at the Guild counter
-  // (hardcoded client behavior). When this is set, a player with the SoloQuestReturn patch enabled who leaves a solo
+  // (hardcoded client behavior). When this is set, a player with the SoloNoLobby patch enabled who leaves a solo
   // game from Pioneer 2 with a quest loaded is put straight into a fresh solo game with the same settings instead of
   // the lobby.
   bool solo_quest_return_to_game = false;
