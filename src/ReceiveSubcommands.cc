@@ -3121,15 +3121,6 @@ static void on_entity_drop_item_request(std::shared_ptr<Client> c, SubcommandMes
   }
 }
 
-// Corellia: remember when a client in a One Person quest last made quest progress (set a quest flag or was paid
-// meseta). A Guild counter turn-in does both, and the client leaves the game about two seconds later; see
-// on_61_98 and DataIndex::solo_quest_return_to_game.
-static void note_solo_quest_progress(std::shared_ptr<Client> c, std::shared_ptr<const Lobby> l) {
-  if ((c->version() == Version::BB_V4) && l->is_game() && (l->mode == GameMode::SOLO) && l->quest) {
-    c->last_solo_quest_progress_usecs = phosg::now();
-  }
-}
-
 static void on_set_quest_flag(std::shared_ptr<Client> c, SubcommandMessage& msg) {
   auto l = c->require_lobby();
   if (!l->is_game()) {
@@ -3161,7 +3152,6 @@ static void on_set_quest_flag(std::shared_ptr<Client> c, SubcommandMessage& msg)
   }
   if (should_set) {
     l->quest_flag_values->set(difficulty, flag_num);
-    note_solo_quest_progress(c, l);
   } else {
     l->quest_flag_values->clear(difficulty, flag_num);
   }
@@ -4281,7 +4271,6 @@ static void on_adjust_player_meseta_bb(std::shared_ptr<Client> c, SubcommandMess
   } else if (cmd.amount > 0) {
     auto s = c->require_server_state();
     auto l = c->require_lobby();
-    note_solo_quest_progress(c, l);
 
     ItemData item;
     item.data1[0] = 0x04;

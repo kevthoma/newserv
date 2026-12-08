@@ -194,9 +194,8 @@ public:
   std::unique_ptr<PendingItemTrade> pending_item_trade;
   std::unique_ptr<PendingCardTrade> pending_card_trade;
   uint32_t telepipe_lobby_id = 0;
-  // Corellia: One Person quest return (see DataIndex::solo_quest_return_to_game). The BB client always leaves a solo
-  // game after a quest is turned in at the Guild counter; the turn-in sets a quest flag or pays meseta just before.
-  uint64_t last_solo_quest_progress_usecs = 0;
+  // Corellia: One Person quest return (see DataIndex::solo_quest_return_to_game). Set when the client leaves a solo
+  // game after a quest is turned in or cancelled; consumed by the 84 that follows.
   struct PendingSoloRejoin {
     std::string name;
     std::string password;
