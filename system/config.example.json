@@ -1084,6 +1084,7 @@
     "HungryMagSound",
     "AccurateKillCount",
     "MomokaItemExchangeFix",
+    "SoloNoLobby",
   ],
 
   // Whether to retain server drop tables when game leaders change. The client reloads its drop tables when the leader
@@ -1097,6 +1098,17 @@
   // the feature is unreachable and looks like it was removed. Enabling this grants that one flag to
   // everyone; every other team reward still has to be earned.
   "DressingRoomAlwaysAvailable": true,
+
+  // CORELLIA: return One Person players to a game, not the lobby, after a quest. The BB client always
+  // leaves a solo game once a quest is turned in or cancelled at the Hunter's Guild counter -- this is
+  // hardcoded in the client, not caused by the quest script or the server. When this is enabled and a
+  // BB client leaves a One Person game from Pioneer 2 with a quest loaded, the server puts it straight
+  // into a fresh One Person game with the same episode, difficulty, name and password, instead of the
+  // lobby. Leaving a solo game with no quest loaded still goes to the lobby. Each player turns this on
+  // or off with "Solo no lobby" in the Patches menu (the SoloNoLobby patch, which changes
+  // nothing in the client); add SoloNoLobby to DefaultAutoPatches to start it on for new accounts,
+  // or to AutoPatches to force it on for everyone.
+  "SoloQuestReturnToGame": true,
 
   "UseGameCreatorSectionID": false,
 

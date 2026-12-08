@@ -3132,6 +3132,26 @@ static asio::awaitable<void> on_84(std::shared_ptr<Client> c, Channel::Message& 
     // If the client isn't in any lobby, then they just left a game. Add them to the lobby they requested, but fall
     // back to another lobby if it's full.
     c->preferred_lobby_id = cmd.item_id;
+
+    // Corellia: after a One Person quest turn-in, go to a fresh solo game instead (see on_61_98)
+    if (c->pending_solo_rejoin) {
+      auto rejoin = std::move(c->pending_solo_rejoin);
+      std::shared_ptr<Lobby> game;
+      try {
+        game = create_game_generic(
+            s, c, rejoin->name, rejoin->password, rejoin->episode, GameMode::SOLO, rejoin->difficulty,
+            false, nullptr, nullptr, &rejoin->event);
+      } catch (const std::exception& e) {
+        c->log.warning_f("Could not create solo game to return to: {}", e.what());
+      }
+      if (game) {
+        c->log.info_f("Returning to new solo game {:08X} after quest", game->lobby_id);
+        s->change_client_lobby(c, game);
+        c->set_flag(Client::Flag::LOADING);
+        co_return;
+      }
+    }
+
     s->add_client_to_available_lobby(c, false);
 
   } else {
@@ -3389,12 +3409,44 @@ static asio::awaitable<void> on_13_A7_V3_V4(std::shared_ptr<Client> c, Channel::
   }
 }
 
+// Corellia: whether a client leaving a One Person quest should go to a fresh solo game instead of the lobby. The
+// server switch (SoloQuestReturnToGame) allows it at all; each player turns it on or off with the SoloNoLobby
+// entry in the Patches menu. That patch changes nothing in the client -- it only stores the player's choice.
+static bool solo_quest_return_enabled(std::shared_ptr<ServerState> s, std::shared_ptr<Client> c) {
+  return s->data->solo_quest_return_to_game && (c->version() == Version::BB_V4) && c->login && c->login->account &&
+      (s->data->auto_patches.count("SoloNoLobby") ||
+          c->login->account->auto_patches_enabled.count("SoloNoLobby"));
+}
+
 static asio::awaitable<void> on_61_98(std::shared_ptr<Client> c, Channel::Message& msg) {
   auto s = c->require_server_state();
 
   // 98 should only be sent when leaving a game, and we should leave the client in no lobby (they will send an 84 soon
   // afterward to choose a lobby).
   if (msg.command == 0x98) {
+    // Corellia: the BB client leaves a One Person game whenever a quest is turned in or cancelled at the Guild counter
+    // (hardcoded client behavior). If it leaves from Pioneer 2 with a quest loaded, and both the server and the
+    // player's SoloNoLobby patch allow it, remember the game's settings so on_84 can put it into a fresh solo game
+    // instead of the lobby. Leaving a solo game with no quest loaded still goes to the lobby.
+    c->pending_solo_rejoin.reset();
+    auto left_l = c->lobby.lock();
+    if (left_l && left_l->is_game() && (left_l->mode == GameMode::SOLO) && left_l->quest &&
+        solo_quest_return_enabled(s, c)) {
+      if (c->floor != 0) {
+        c->log.info_f("Left solo game {:08X} with a quest loaded from floor {:02X}; not returning to a new game",
+            left_l->lobby_id, c->floor);
+      } else {
+        c->pending_solo_rejoin = std::make_unique<Client::PendingSoloRejoin>(Client::PendingSoloRejoin{
+            .name = left_l->name,
+            .password = left_l->password,
+            .episode = left_l->episode,
+            .difficulty = left_l->difficulty,
+            .event = left_l->event,
+        });
+        c->log.info_f("Left solo game {:08X} after its quest; will return to a new solo game", left_l->lobby_id);
+      }
+    }
+
     // Clear all temporary state from the game
     c->delete_overlay();
     c->telepipe_lobby_id = 0;
@@ -4542,7 +4594,8 @@ std::shared_ptr<Lobby> create_game_generic(
     Difficulty difficulty,
     bool allow_v1,
     std::shared_ptr<Lobby> watched_lobby,
-    std::shared_ptr<Episode3::BattleRecordPlayer> battle_player) {
+    std::shared_ptr<Episode3::BattleRecordPlayer> battle_player,
+    const uint8_t* event_override) {
 
   if ((episode != Episode::EP1) &&
       (episode != Episode::EP2) &&
@@ -4555,7 +4608,9 @@ std::shared_ptr<Lobby> create_game_generic(
     throw std::invalid_argument("incorrect difficulty level");
   }
 
-  auto current_lobby = creator_c->require_lobby();
+  // Corellia: event_override lets a game be created for a client that is in no lobby (returning to a solo game after
+  // a quest; see on_84). Otherwise the creator must be in a lobby, whose event the game inherits.
+  auto current_lobby = event_override ? nullptr : creator_c->require_lobby();
 
   size_t min_level = s->data->default_min_level_for_game(creator_c->version(), episode, difficulty);
 
@@ -4739,7 +4794,7 @@ std::shared_ptr<Lobby> create_game_generic(
   }
   game->create_item_creator(creator_c->version());
 
-  game->event = current_lobby->event;
+  game->event = event_override ? *event_override : current_lobby->event;
   game->block = 0xFF;
   game->max_clients = game->check_flag(Lobby::Flag::IS_SPECTATOR_TEAM) ? 12 : 4;
   game->min_level = min_level;

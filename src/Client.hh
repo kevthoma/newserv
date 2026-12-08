@@ -194,6 +194,16 @@ public:
   std::unique_ptr<PendingItemTrade> pending_item_trade;
   std::unique_ptr<PendingCardTrade> pending_card_trade;
   uint32_t telepipe_lobby_id = 0;
+  // Corellia: One Person quest return (see DataIndex::solo_quest_return_to_game). Set when the client leaves a solo
+  // game after a quest is turned in or cancelled; consumed by the 84 that follows.
+  struct PendingSoloRejoin {
+    std::string name;
+    std::string password;
+    Episode episode;
+    Difficulty difficulty;
+    uint8_t event;
+  };
+  std::unique_ptr<PendingSoloRejoin> pending_solo_rejoin;
   TelepipeState telepipe_state;
   std::shared_ptr<Episode3::PlayerConfig> ep3_config; // Null for non-Ep3
   ItemData bb_identify_result;
