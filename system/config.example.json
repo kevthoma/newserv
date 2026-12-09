@@ -626,7 +626,7 @@
   // Corellia: the Meseta limit alone can be raised with the "BankMeseta" patch (BlueBurstExclusive/BankMeseta.s),
   // which leaves the slot count alone; keep its value equal to BBMaxBankMeseta and list it in BBRequiredPatches.
   "BBMaxBankItems": 200,
-  "BBMaxBankMeseta": 9999999,
+  "BBMaxBankMeseta": 999999999,
 
   // Item stack limits. Note that changing these does not affect the client's behavior automatically - this only exists
   // to allow the server to understand the behavior of clients that are already patched with different stack limits.
@@ -1037,7 +1037,7 @@
     // (disks=1), matching the BB ItemStackLimits line above. Corellia's client is compatible (builds 50YJ/59NJ/59NL);
     // incompatible BB clients are disconnected, which is intended (keeps the item economy consistent).
     "StackLimits",
-    // Corellia: bank Meseta limit 9,999,999 (must match BBMaxBankMeseta above).
+    // Corellia: bank Meseta limit 999,999,999 (must match BBMaxBankMeseta above).
     "BankMeseta",
     // You will probably want to uncomment the following line if you want to use items that were unreleased on the
     // original Sega servers.

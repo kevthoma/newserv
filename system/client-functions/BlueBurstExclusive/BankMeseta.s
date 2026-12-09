@@ -23,7 +23,7 @@ start:
 
   .data    <VERS 0x006C38C6 0x006C9A66 0x006C9A22>
   .data    4
-  .data    9999999  # max bank Meseta; must match BBMaxBankMeseta
+  .data    999999999  # max bank Meseta; must match BBMaxBankMeseta (at most 2147483647: the client compares signed)
 
   .data    0
   .data    0
