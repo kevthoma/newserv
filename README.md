@@ -622,6 +622,8 @@ Some commands only work for clients not in proxy sessions. The chat commands are
 * Blue Burst player commands (non-proxy only)
     * `$bank [number]`: Switch your current bank, so you can access your other character's banks (if `number` is 1-4) or your shared account bank (if `number` is 0). If `number` is not given, switch back to your current character's bank. `$bank toggle` flips between the shared bank and your current character's bank (Corellia).
     * `$openbank`: Open your current bank wherever you are in a game, without walking to the bank counter (Corellia). Not available in Battle or Challenge mode, or while trading.
+    * `$openshop`: Open the tool shop wherever you are in a game, without walking to its counter (Corellia). Not available in Battle or Challenge mode, or while trading.
+    * `$opentekker`: Open the tekker wherever you are in a game, to identify weapons without walking to the counter (Corellia). Not available in Battle or Challenge mode, or while trading.
     * `$save`: Save your character, system, and Guild Card data immediately. (By default, your character is saved every 60 seconds while online, and your account and Guild Card data are saved whenever they change.)
 
 * Game state commands (non-proxy only)
