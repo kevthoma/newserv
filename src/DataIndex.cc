@@ -709,6 +709,17 @@ void DataIndex::load_config_early() {
   this->dressing_room_always_available = this->config_json->get_bool("DressingRoomAlwaysAvailable", false);
   this->solo_quest_return_to_game = this->config_json->get_bool("SoloQuestReturnToGame", false);
   this->show_gm_test_quests = this->config_json->get_bool("ShowGMTestQuests", false);
+  this->bb_default_chat_shortcuts.fill("");
+  try {
+    for (const auto& [slot_str, text] : this->config_json->get_dict("BBDefaultChatShortcuts")) {
+      size_t slot = std::stoul(slot_str);
+      if (slot < 1 || slot > this->bb_default_chat_shortcuts.size()) {
+        throw std::runtime_error(std::format("BBDefaultChatShortcuts: slot {} is not 1-16", slot_str));
+      }
+      this->bb_default_chat_shortcuts[slot - 1] = text->as_string();
+    }
+  } catch (const std::out_of_range&) {
+  }
   this->use_game_creator_section_id = this->config_json->get_bool("UseGameCreatorSectionID", false);
   this->rare_notifs_enabled_for_client_drops = this->config_json->get_bool("RareNotificationsEnabledForClientDrops", false);
   this->default_rare_notifs_enabled_v1_v2 = this->config_json->get_bool("RareNotificationsEnabledByDefault", false);

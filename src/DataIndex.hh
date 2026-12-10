@@ -176,6 +176,9 @@ struct DataIndex {
   // game from Pioneer 2 with a quest loaded is put straight into a fresh solo game with the same settings instead of
   // the lobby.
   bool solo_quest_return_to_game = false;
+  // Corellia: BB chat shortcut text to put into EMPTY shortcut slots when a character loads (index 0-15 = slot 1-16;
+  // empty string = leave the slot alone). Slots 13-16 are what the PadChat client plugin sends from the pad.
+  std::array<std::string, 16> bb_default_chat_shortcuts;
   // Corellia: show quests marked GMOnly to accounts with the DEBUG flag (see QuestMetadata::gm_only)
   bool show_gm_test_quests = false;
   bool use_game_creator_section_id = false;

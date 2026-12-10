@@ -1114,6 +1114,17 @@
   // or to AutoPatches to force it on for everyone.
   "SoloQuestReturnToGame": true,
 
+  // CORELLIA: text to put into EMPTY Blue Burst chat shortcut slots when a character is loaded. Keys
+  // are slot numbers 1-16 (F1-F12 send 1-12; the PadChat client plugin sends 13-16 with RB + D-pad
+  // Up/Right/Down/Left). A slot the player has set is never changed; a slot they clear is refilled at
+  // the next login. Text shortcuts are sent as ordinary chat, so a chat command works here.
+  "BBDefaultChatShortcuts": {
+    "13": "$openbank",
+    "14": "$what",
+    "15": "$bank toggle",
+    "16": "$killcount",
+  },
+
   "UseGameCreatorSectionID": false,
 
   // BB team reward definitions. Team rewards have the following fields:
