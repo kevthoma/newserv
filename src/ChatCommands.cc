@@ -480,6 +480,54 @@ ChatCommandDefinition cc_openbank(
       co_return;
     });
 
+// Corellia: opens a Pioneer 2 counter menu wherever the player is in a game (the CounterAnywhere client function does
+// the client-side work; see its comments). `which` is the counter's record in the client's counter menu table:
+// 3 = tool shop, 6 = tekker. `name` is how the messages refer to it.
+static asio::awaitable<void> open_counter_anywhere(const Args& a, uint32_t which, const char* name) {
+  a.check_is_proxy(false);
+  a.check_version(Version::BB_V4);
+  a.check_is_game(true);
+  if (a.c->has_overlay()) {
+    throw precondition_failed("$C6The {} is not\navailable in Battle\nor Challenge", name);
+  }
+  if (a.c->pending_item_trade) {
+    throw precondition_failed("$C6The {} is not\navailable while\ntrading", name);
+  }
+
+  co_await prepare_client_for_patches(a.c);
+  std::shared_ptr<const ClientFunctionIndex::Function> fn;
+  try {
+    fn = a.c->require_server_state()->data->client_functions->get("CounterAnywhere", a.c->specific_version);
+  } catch (const std::out_of_range&) {
+    throw precondition_failed("$C6The {} is not\navailable on this\nclient version", name);
+  }
+
+  std::unordered_map<std::string, uint32_t> label_writes{{"which", which}};
+  auto ret = co_await send_function_call(a.c, fn, label_writes);
+  switch (ret.return_value.load()) {
+    case 0:
+      break;
+    case 1:
+      send_text_message(a.c, "$C6Close the menu\nthat is open first");
+      break;
+    default:
+      send_text_message_fmt(a.c, "$C6Could not open\nthe {} ({})", name, ret.return_value.load());
+      break;
+  }
+}
+
+ChatCommandDefinition cc_openshop(
+    {"$openshop"},
+    +[](const Args& a) -> asio::awaitable<void> {
+      co_await open_counter_anywhere(a, 3, "tool shop");
+    });
+
+ChatCommandDefinition cc_opentekker(
+    {"$opentekker"},
+    +[](const Args& a) -> asio::awaitable<void> {
+      co_await open_counter_anywhere(a, 6, "tekker");
+    });
+
 static asio::awaitable<void> server_command_bbchar_savechar(const Args& a, bool is_bb_conversion) {
   // TODO: We could support this in proxy sessions; we'd just have to handle the 61/30 correctly
   a.check_is_proxy(false);
