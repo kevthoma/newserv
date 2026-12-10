@@ -412,7 +412,15 @@ ChatCommandDefinition cc_bank(
         throw std::runtime_error("cannot change banks while Battle or Challenge is in progress");
       }
 
-      ssize_t new_char_index = a.text.empty() ? (a.c->bb_character_index + 1) : stol(a.text, nullptr, 0);
+      // Corellia: "$bank toggle" flips between the shared bank and the current character's own bank (from the shared
+      // bank, or any other character's bank, it goes to the shared one only if already on this character's bank). One
+      // fixed text, so it works as a single chat shortcut -- e.g. from the pad via PadChat.
+      ssize_t new_char_index;
+      if (a.text == "toggle") {
+        new_char_index = (a.c->bb_bank_character_index < 0) ? (a.c->bb_character_index + 1) : 0;
+      } else {
+        new_char_index = a.text.empty() ? (a.c->bb_character_index + 1) : stol(a.text, nullptr, 0);
+      }
 
       if (new_char_index <= 0) {
         a.c->change_bank(-1);

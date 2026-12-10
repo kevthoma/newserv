@@ -1080,6 +1080,17 @@ void Client::update_character_data_after_load(std::shared_ptr<PSOBBCharacterFile
   this->log.info_f("Overriding language fields in save files with {}", name_for_language(lang));
   charfile->inventory.language = lang;
   charfile->guild_card.language = lang;
+
+  // Corellia: fill empty chat shortcut slots from BBDefaultChatShortcuts (e.g. the pad shortcuts 13-16). A slot the
+  // player has set is never touched; a slot they clear is refilled at the next load.
+  const auto& default_shortcuts = this->require_server_state()->data->bb_default_chat_shortcuts;
+  for (size_t z = 0; z < default_shortcuts.size(); z++) {
+    if (!default_shortcuts[z].empty() && (charfile->shortcuts[z].type == 0)) {
+      charfile->shortcuts[z].type = 1; // text
+      charfile->shortcuts[z].definition.text.encode(default_shortcuts[z], lang);
+      this->log.info_f("Filled empty chat shortcut {} with {}", z + 1, default_shortcuts[z]);
+    }
+  }
 }
 
 void Client::update_bank_data_after_load(std::shared_ptr<PlayerBank> bank) {
