@@ -435,6 +435,43 @@ ChatCommandDefinition cc_bank(
       co_return;
     });
 
+// Corellia: opens the player's bank wherever they are in a game, without the Pioneer 2 counter (the BankAnywhere
+// client function does the client-side work; see its comments). Not $bank: that already switches between banks.
+ChatCommandDefinition cc_openbank(
+    {"$openbank"},
+    +[](const Args& a) -> asio::awaitable<void> {
+      a.check_is_proxy(false);
+      a.check_version(Version::BB_V4);
+      a.check_is_game(true);
+      if (a.c->has_overlay()) {
+        throw precondition_failed("$C6The bank is not\navailable in Battle\nor Challenge");
+      }
+      if (a.c->pending_item_trade) {
+        throw precondition_failed("$C6The bank is not\navailable while\ntrading");
+      }
+
+      co_await prepare_client_for_patches(a.c);
+      std::shared_ptr<const ClientFunctionIndex::Function> fn;
+      try {
+        fn = a.c->require_server_state()->data->client_functions->get("BankAnywhere", a.c->specific_version);
+      } catch (const std::out_of_range&) {
+        throw precondition_failed("$C6The bank is not\navailable on this\nclient version");
+      }
+
+      auto ret = co_await send_function_call(a.c, fn);
+      switch (ret.return_value.load()) {
+        case 0:
+          break;
+        case 1:
+          send_text_message(a.c, "$C6The bank is\nalready open");
+          break;
+        default:
+          send_text_message_fmt(a.c, "$C6Could not open\nthe bank ({})", ret.return_value.load());
+          break;
+      }
+      co_return;
+    });
+
 static asio::awaitable<void> server_command_bbchar_savechar(const Args& a, bool is_bb_conversion) {
   // TODO: We could support this in proxy sessions; we'd just have to handle the 61/30 correctly
   a.check_is_proxy(false);
