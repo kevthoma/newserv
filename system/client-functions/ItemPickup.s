@@ -17,10 +17,14 @@ start:
 
   .versions 50YJ 59NJ 59NL
 
-  .meta description="Prevents picking\nup items unless you\nhold the shift key"
+  .meta description="Prevents picking\nup items unless you\nhold Shift, or LB on\na controller"
 
   .label    imp_GetModuleHandleA, <VERS 0x008EC1B4 0x008F61B0 0x008F81F0>
   .label    imp_GetProcAddress, <VERS 0x008EC134 0x008F6130 0x008F812C>
+  # Corellia: buttons currently held, from the client's own decoded pad record (0x00AAE770 + 0x34), so this works for
+  # every pad the game can use. Raw buttons, whether or not they are bound: LB = 0x10. Zero = address not known for
+  # this version (keyboard only).
+  .label    pad_buttons_held, <VERS 0x00000000 0x00000000 0x00AAE7A4>
 
   pop       ecx
   push      6
@@ -31,6 +35,16 @@ start:
 patch_code:  # [eax/](TObjPlayer* this @ ebp) -> flags @ edx
   push      eax
 
+  mov       eax, pad_buttons_held
+  test      eax, eax
+  jz        patch_code_check_keyboard
+  mov       eax, [eax]
+  test      eax, 0x10  # LB
+  jz        patch_code_check_keyboard
+  xor       eax, eax  # Bit 0x8000 clear = held
+  jmp       patch_code_flag_check
+
+patch_code_check_keyboard:
   call      patch_code_get_dll_name
   .binary   "user32"00
 patch_code_get_dll_name:
@@ -51,7 +65,7 @@ patch_code_get_function_name:
   not       eax
 
 patch_code_flag_check:
-  # bit 0x8000 clear = key is down (or user32 missing, or GetAsyncKeyState missing)
+  # bit 0x8000 clear = LB or key is down (or user32 missing, or GetAsyncKeyState missing)
   mov       dl, 0x20
   test      ax, 0x8000
   cmovz     edx, dword [ebp + 0x0328]
