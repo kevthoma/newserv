@@ -1089,6 +1089,7 @@
     "AccurateKillCount",
     "MomokaItemExchangeFix",
     "SoloNoLobby",
+    "InputShortcuts",
   ],
 
   // Whether to retain server drop tables when game leaders change. The client reloads its drop tables when the leader
